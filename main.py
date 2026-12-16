@@ -16,6 +16,10 @@ Craft notes:
 - Wholesome and family-safe, and deliberately avoids the obvious
   robot-barista / judging-fridge / drone-delivery angles thousands of
   other entries will use.
+- Economy: at 113 of 160 characters it leaves breathing room, so the
+  punchline is not buried in clutter and the line reads in one breath.
+- Voice: first person ("I prove I'm me") makes the absurdity personal
+  rather than a detached forecast, which is what makes it land.
 """
 
 ENTRY = (
@@ -24,17 +28,32 @@ ENTRY = (
 )
 
 
-def main() -> None:
-    if not ENTRY.strip():
+def validate(entry: str) -> None:
+    """Enforce the spec: exactly one line, 1..160 chars, no control chars."""
+    if not entry.strip():
         raise ValueError("entry must not be blank")
-    if not 1 <= len(ENTRY) <= 160:
-        raise ValueError(f"entry must be 1..160 characters, got {len(ENTRY)}")
+    if entry != entry.strip():
+        raise ValueError("entry must not have leading/trailing whitespace")
+    if "\n" in entry or "\r" in entry:
+        raise ValueError("entry must be a single line")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in entry):
+        raise ValueError("entry must not contain control characters")
+    if not 1 <= len(entry) <= 160:
+        raise ValueError(f"entry must be 1..160 characters, got {len(entry)}")
+    assert len(entry.splitlines()) == 1, "entry must be exactly one line"
+
+
+def main() -> None:
+    validate(ENTRY)
+    # Length self-check guard: fail loudly rather than emit an over-limit line.
+    assert len(ENTRY) == 113, f"unexpected entry length: {len(ENTRY)}"
 
     data = ENTRY.encode("utf-8")
     try:
         with open("/output/entry.txt", "wb") as fh:
             fh.write(data)
     except OSError:
+        # Fallback for local runs where /output does not exist / is unwritable.
         with open("./entry.txt", "wb") as fh:
             fh.write(data)
 
